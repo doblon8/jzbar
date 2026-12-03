@@ -81,6 +81,28 @@ MSYS2_ARG_CONV_EXCL='*' meson configure build \
     -Dc_link_args="$LINK_ARGS -Wl,--exclude-symbols,$exclude"
 meson compile -C build
 
+echo "== Debug WINMM import issue"
+DLL=$(find . -name libzbar-0.dll | head -n1)
+echo "DLL: $DLL"
+
+echo "== imported DLLs"
+objdump -p "$DLL" | grep -i 'DLL Name' || true
+
+echo "== imported functions from winmm"
+objdump -p "$DLL" | grep -i -A25 'DLL Name: winmm' || true
+
+echo "== undefined time* refs in zbar objects"
+nm -A build/zbar/libzbar-0.dll.p/*.obj 2>/dev/null | grep -i ' U .*time' || true
+
+echo "== winmm functions in static archives"
+for f in /ucrt64/lib/libwinpthread.a /ucrt64/lib/libmingwex.a /ucrt64/lib/libmingw32.a; do
+  echo "== $f"
+  nm -A "$f" 2>/dev/null | grep -i -E 'clock_gettime64|timeGetTime|timeBeginPeriod|timeEndPeriod' || true
+done
+
+echo "== winpthreads DLL imports"
+objdump -p /ucrt64/bin/libwinpthread-1.dll | grep -i 'DLL Name' || true
+
 echo "== Collect and verify"
 export LC_ALL=C
 # zbar.dll is the name jzbar loads. libiconv-2.dll keeps its name
