@@ -103,6 +103,19 @@ done
 echo "== winpthreads DLL imports"
 objdump -p /ucrt64/bin/libwinpthread-1.dll | grep -i 'DLL Name' || true
 
+echo "== _POSIX_TIMERS definitions in mingw headers"
+grep -rn '_POSIX_TIMERS' /ucrt64/include | head -n 20 || true
+
+echo "== includes in zbar/timer.h"
+grep -n '#include' zbar/timer.h || true
+
+echo "== crt/headers versions (for the record)"
+pacman -Q mingw-w64-ucrt-x86_64-headers mingw-w64-ucrt-x86_64-crt || true
+
+echo "== effective _POSIX_TIMERS as seen by zbar"
+printf '#include "config.h"\n#include <time.h>\n#include <unistd.h>\n#include <pthread.h>\n#ifdef _POSIX_TIMERS\nPOSIX_TIMERS=_POSIX_TIMERS\n#else\nPOSIX_TIMERS=undefined\n#endif\n' > /tmp/pt.c
+gcc -E -I build -I include /tmp/pt.c 2>&1 | grep 'POSIX_TIMERS=' || true
+
 echo "== Collect and verify"
 export LC_ALL=C
 # zbar.dll is the name jzbar loads. libiconv-2.dll keeps its name
